@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRightLeft, MapPin, QrCode, Search, X } from 'lucide-react';
-import type { Box, Item } from '../types';
-import { batchMoveItems, moveItemUnits, normalizeText } from '../db/database';
+import { CONTAINER_TYPES, type Box, type Item } from '../types';
+import { batchMoveItems, getContainerType, moveItemUnits, normalizeText } from '../db/database';
 import { QrScannerModal } from './QrScannerModal';
 
 interface MoveItemModalProps {
@@ -33,18 +33,21 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
     const q = normalizeText(query);
     return boxes.filter((b) => {
       if (b.id === sourceBoxId) return false;
+      // Solo cajas y maletines son contenedores destino válidos
+      if (getContainerType(b) === 'loose') return false;
       if (!q) return true;
       return (
         normalizeText(b.id).includes(q) ||
         normalizeText(b.name).includes(q) ||
-        normalizeText(b.location).includes(q)
+        normalizeText(b.location).includes(q) ||
+        normalizeText(CONTAINER_TYPES[getContainerType(b)].label).includes(q)
       );
     });
   }, [boxes, sourceBoxId, query]);
 
   const handleConfirm = async () => {
     if (!targetBoxId) {
-      setError('Selecciona una caja de destino.');
+      setError('Selecciona una caja o maletín de destino.');
       return;
     }
     setBusy(true);
@@ -76,11 +79,15 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
     const normalized = scannedCode.trim().toUpperCase();
     const match = boxes.find((b) => b.id.toUpperCase() === normalized);
     if (!match) {
-      setError(`No existe ninguna caja con el código "${normalized}".`);
+      setError(`No existe ninguna caja o maletín con el código "${normalized}".`);
+      return;
+    }
+    if (getContainerType(match) === 'loose') {
+      setError(`"${match.id}" es un objeto suelto, no un contenedor.`);
       return;
     }
     if (match.id === sourceBoxId) {
-      setError(`La caja ${match.id} es la misma caja de origen.`);
+      setError(`${match.id} es el mismo contenedor de origen.`);
       return;
     }
     setError(null);
@@ -150,8 +157,8 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
                 </div>
                 {qty < singleItem.quantity && (
                   <p className="text-[11px] text-amber-300/90">
-                    Quedarán {singleItem.quantity - qty} uds. en {sourceBoxId} y se moverán {qty} a
-                    la caja destino.
+                    Quedarán {singleItem.quantity - qty} uds. en {sourceBoxId} y se moverán {qty} al
+                    destino.
                   </p>
                 )}
               </div>
@@ -167,14 +174,14 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
               Escanear QR destino
             </button>
 
-            {/* Search destination box */}
+            {/* Search destination box/case */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar caja destino por ID, nombre o ubicación..."
+                placeholder="Buscar caja o maletín destino..."
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
               />
             </div>
@@ -185,15 +192,16 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
               </p>
             )}
 
-            {/* Box list */}
+            {/* Box/case list */}
             <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {availableBoxes.length === 0 ? (
                 <p className="text-center text-sm text-slate-400 py-6">
-                  No hay otras cajas disponibles. Crea otra caja primero.
+                  No hay otras cajas o maletines disponibles. Crea uno primero.
                 </p>
               ) : (
                 availableBoxes.map((b) => {
                   const selected = targetBoxId === b.id;
+                  const meta = CONTAINER_TYPES[getContainerType(b)];
                   return (
                     <button
                       key={b.id}
@@ -213,7 +221,10 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
                         style={{ backgroundColor: b.color || '#f59e0b' }}
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-700/80 text-slate-200 text-[10px] font-semibold">
+                            {meta.shortLabel}
+                          </span>
                           <span className="font-mono text-xs font-bold text-amber-400">{b.id}</span>
                           <span className="font-semibold text-sm text-white truncate">
                             {b.name}
@@ -221,7 +232,7 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
                         </div>
                         <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5 truncate">
                           <MapPin className="w-3 h-3 shrink-0" />
-                          {b.location || 'Sin ubicación'}
+                          {b.location || 'Sin balda'}
                         </p>
                       </div>
                     </button>
@@ -244,8 +255,8 @@ export const MoveItemModal: React.FC<MoveItemModalProps> = ({
 
       {scanningQr && (
         <QrScannerModal
-          title="Escanear caja destino"
-          subtitle="Apunta al QR de la caja donde vas a guardar el artículo"
+          title="Escanear destino"
+          subtitle="Apunta al QR de la caja o maletín destino"
           onDetected={handleQrTarget}
           onClose={() => setScanningQr(false)}
         />

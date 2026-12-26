@@ -15,14 +15,63 @@ export interface LoanInfo {
   lastRemindedAt?: string; // ISO string
 }
 
+export type ContainerType = 'box' | 'case' | 'loose';
+
+export interface ContainerTypeMeta {
+  key: ContainerType;
+  label: string;
+  plural: string;
+  shortLabel: string;
+  prefix: string;
+  newTitle: string;
+  namePlaceholder: string;
+  locationPlaceholder: string;
+}
+
+export const CONTAINER_TYPES: Record<ContainerType, ContainerTypeMeta> = {
+  box: {
+    key: 'box',
+    label: 'Caja',
+    plural: 'Cajas',
+    shortLabel: 'Caja',
+    prefix: 'BOX',
+    newTitle: 'Nueva Caja',
+    namePlaceholder: 'Ej. Herramientas eléctricas',
+    locationPlaceholder: 'Ej. Estantería A · Balda 2',
+  },
+  case: {
+    key: 'case',
+    label: 'Maletín',
+    plural: 'Maletines',
+    shortLabel: 'Maletín',
+    prefix: 'MAL',
+    newTitle: 'Nuevo Maletín',
+    namePlaceholder: 'Ej. Maletín taladro Bosch',
+    locationPlaceholder: 'Ej. Estantería B · Balda 1',
+  },
+  loose: {
+    key: 'loose',
+    label: 'Objeto suelto',
+    plural: 'Objetos sueltos',
+    shortLabel: 'Suelto',
+    prefix: 'OBJ',
+    newTitle: 'Nuevo Objeto suelto',
+    namePlaceholder: 'Ej. Escalera aluminio / Sierra ingletadora',
+    locationPlaceholder: 'Ej. Pared izquierda · Suelo / Balda 3',
+  },
+};
+
 export interface Box {
-  id: string; // e.g. BOX-001
+  id: string; // e.g. BOX-001, MAL-001, OBJ-001
+  type?: ContainerType; // retrocompatible: undefined -> 'box'
   name: string;
   location: string;
   category: string;
   color: string; // hex or preset key
   coverPhotoId?: string;
   notes: string;
+  status?: 'stored' | 'loaned'; // retrocompatible: undefined -> 'stored'
+  loan?: LoanInfo;
   createdAt: string;
   updatedAt: string;
 }

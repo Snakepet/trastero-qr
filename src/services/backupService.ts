@@ -92,7 +92,9 @@ export function validateBackupPayload(raw: unknown): {
 }
 
 export function getBackupSummary(payload: BackupPayload): BackupSummary {
-  const activeLoansCount = payload.items.filter((i) => i.status === 'loaned').length;
+  const activeLoansCount =
+    payload.items.filter((i) => i.status === 'loaned').length +
+    payload.boxes.filter((b) => b.status === 'loaned').length;
   return {
     exportedAt: payload.exportedAt,
     boxesCount: payload.boxes.length,

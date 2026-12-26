@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppSettings, Box, Item, LoanInfo, Photo } from '../types';
+import { CONTAINER_TYPES, type AppSettings, type Box, type ContainerType, type Item, type LoanInfo, type Photo } from '../types';
 
 export class TrasteroDatabase extends Dexie {
   boxes!: EntityTable<Box, 'id'>;
@@ -58,32 +58,45 @@ export async function updateSettings(partial: Partial<AppSettings>): Promise<App
   return next;
 }
 
-export async function getNextBoxId(): Promise<string> {
+export function getContainerType(box: Box): ContainerType {
+  if (box.type === 'case' || box.type === 'loose' || box.type === 'box') {
+    return box.type;
+  }
+  return 'box';
+}
+
+export async function getNextBoxId(type: ContainerType = 'box'): Promise<string> {
+  const prefix = CONTAINER_TYPES[type].prefix;
+  const regex = new RegExp(`^${prefix}-(\\d+)$`, 'i');
   const boxes = await db.boxes.toArray();
   let maxNum = 0;
   for (const box of boxes) {
-    const match = /^BOX-(\d+)$/i.exec(box.id.trim());
+    const match = regex.exec(box.id.trim());
     if (match) {
       const n = parseInt(match[1], 10);
       if (n > maxNum) maxNum = n;
     }
   }
-  return `BOX-${String(maxNum + 1).padStart(3, '0')}`;
+  return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
 }
 
 export async function createBox(
   data: Omit<Box, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
 ): Promise<Box> {
   const now = new Date().toISOString();
-  const id = (data.id?.trim().toUpperCase()) || (await getNextBoxId());
+  const type: ContainerType = data.type || 'box';
+  const id = data.id?.trim().toUpperCase() || (await getNextBoxId(type));
   const box: Box = {
     id,
+    type,
     name: data.name.trim(),
     location: data.location.trim(),
     category: data.category || 'Otros',
     color: data.color || '#f59e0b',
     coverPhotoId: data.coverPhotoId,
     notes: data.notes.trim(),
+    status: data.status || 'stored',
+    loan: data.loan,
     createdAt: now,
     updatedAt: now,
   };
@@ -379,6 +392,61 @@ export async function muteLoanReminder(itemId: string): Promise<void> {
   });
 }
 
+export async function markBoxLoaned(
+  boxId: string,
+  loan: Omit<LoanInfo, 'reminderIntervalDays'> & { reminderIntervalDays?: number }
+): Promise<void> {
+  const now = new Date().toISOString();
+  const box = await db.boxes.get(boxId);
+  if (!box) return;
+
+  await db.boxes.update(boxId, {
+    status: 'loaned',
+    loan: {
+      borrower: loan.borrower.trim(),
+      loanDate: loan.loanDate || now,
+      expectedReturnDate: loan.expectedReturnDate || undefined,
+      notes: loan.notes?.trim() || undefined,
+      reminderEnabled: loan.reminderEnabled ?? true,
+      reminderIntervalDays: loan.reminderIntervalDays ?? 7,
+      lastRemindedAt: undefined,
+    },
+    updatedAt: now,
+  });
+}
+
+export async function markBoxReturned(boxId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const box = await db.boxes.get(boxId);
+  if (!box) return;
+
+  await db.boxes.update(boxId, {
+    status: 'stored',
+    loan: undefined,
+    updatedAt: now,
+  });
+}
+
+export async function snoozeBoxLoanReminder(boxId: string): Promise<void> {
+  const box = await db.boxes.get(boxId);
+  if (!box || !box.loan) return;
+  const now = new Date().toISOString();
+  await db.boxes.update(boxId, {
+    loan: { ...box.loan, lastRemindedAt: now },
+    updatedAt: now,
+  });
+}
+
+export async function muteBoxLoanReminder(boxId: string): Promise<void> {
+  const box = await db.boxes.get(boxId);
+  if (!box || !box.loan) return;
+  const now = new Date().toISOString();
+  await db.boxes.update(boxId, {
+    loan: { ...box.loan, reminderEnabled: false },
+    updatedAt: now,
+  });
+}
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function getLoanDaysElapsed(loan: LoanInfo): number {
@@ -387,13 +455,21 @@ export function getLoanDaysElapsed(loan: LoanInfo): number {
   return Math.max(0, Math.floor((Date.now() - start) / MS_PER_DAY));
 }
 
-export function isLoanReminderDue(item: Item): boolean {
-  if (item.status !== 'loaned' || !item.loan || !item.loan.reminderEnabled) {
-    return false;
-  }
-  const intervalDays = item.loan.reminderIntervalDays || 7;
-  const referenceIso = item.loan.lastRemindedAt || item.loan.loanDate;
+function isLoanDue(loan?: LoanInfo): boolean {
+  if (!loan || !loan.reminderEnabled) return false;
+  const intervalDays = loan.reminderIntervalDays || 7;
+  const referenceIso = loan.lastRemindedAt || loan.loanDate;
   const refTime = new Date(referenceIso).getTime();
   if (Number.isNaN(refTime)) return false;
   return Date.now() - refTime >= intervalDays * MS_PER_DAY;
+}
+
+export function isLoanReminderDue(item: Item): boolean {
+  if (item.status !== 'loaned') return false;
+  return isLoanDue(item.loan);
+}
+
+export function isBoxLoanReminderDue(box: Box): boolean {
+  if (box.status !== 'loaned') return false;
+  return isLoanDue(box.loan);
 }

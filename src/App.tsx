@@ -82,8 +82,10 @@ export function App() {
   );
 
   const loanedCount = useMemo(
-    () => items.filter((i) => i.status === 'loaned').length,
-    [items]
+    () =>
+      items.filter((i) => i.status === 'loaned').length +
+      boxes.filter((b) => b.status === 'loaned').length,
+    [items, boxes]
   );
 
   const handleQrDetected = (decodedCode: string) => {
@@ -217,7 +219,7 @@ export function App() {
             }`}
           >
             <Archive className="w-5 h-5" />
-            <span className="text-[10px] font-semibold">Cajas</span>
+            <span className="text-[10px] font-semibold">Inventario</span>
           </button>
 
           {/* Central Large Scan QR Button */}

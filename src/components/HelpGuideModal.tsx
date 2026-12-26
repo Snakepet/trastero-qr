@@ -23,12 +23,12 @@ const GUIDE_SECTIONS = [
     icon: Archive,
     color: 'text-amber-400',
     bg: 'bg-amber-500/15 border-amber-500/30',
-    title: '1. Crea cajas y saca su código QR',
+    title: '1. Registra cajas, maletines u objetos sueltos',
     steps: [
-      'Pulsa "+ Nueva caja" en Inicio o en la pestaña Cajas. El código (BOX-001, BOX-002...) se asigna solo.',
-      'Ponle un nombre claro y su ubicación física (ej. "Estantería A, Balda 2").',
-      'Entra en la caja y pulsa "Etiqueta QR" arriba para descargar el PDF A4 (papel) o el archivo 3D (.STL / .SVG).',
-      'Para imprimir varias cajas a la vez, ve a Cajas → Etiquetas.',
+      'Pulsa "+ Nuevo" en Inicio o Inventario y elige: Caja (BOX-001), Maletín (MAL-001) u Objeto suelto (OBJ-001).',
+      'Indica claramente la balda / ubicación física (ej. "Estantería A · Balda 2" o "Pared izquierda · Suelo").',
+      'Dentro de su ficha pulsa "Etiqueta QR" para descargar el PDF A4 (papel) o el archivo 3D (.STL / .SVG).',
+      'Para imprimir varias etiquetas a la vez, ve a Inventario → Etiquetas.',
     ],
   },
   {
@@ -83,9 +83,9 @@ const GUIDE_SECTIONS = [
     bg: 'bg-rose-500/15 border-rose-500/30',
     title: '6. Controla préstamos y avisos semanales',
     steps: [
-      'Pulsa "Prestar" en cualquier artículo e indica a quién se lo dejas.',
+      'Pulsa "Prestar" en cualquier caja, maletín, objeto suelto o artículo individual e indica a quién se lo dejas.',
       'El recordatorio semanal (cada 7 días) viene activado por defecto y te avisará en Inicio y en Prestados.',
-      'Desde la pestaña Prestados puedes marcarlo como devuelto (vuelve a su caja original) o descargar el aviso semanal (.ics) para tu calendario.',
+      'Desde la pestaña Prestados puedes marcarlo como devuelto (vuelve a su balda original) o descargar el aviso semanal (.ics) para tu calendario.',
     ],
   },
   {

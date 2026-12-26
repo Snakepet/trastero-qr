@@ -1,42 +1,55 @@
 import React, { useState } from 'react';
 import { BellRing, Handshake, X } from 'lucide-react';
-import type { Item } from '../types';
-import { markItemLoaned } from '../db/database';
+import { CONTAINER_TYPES, type Box, type Item } from '../types';
+import { getContainerType, markBoxLoaned, markItemLoaned } from '../db/database';
 
 interface LoanModalProps {
-  item: Item;
+  item?: Item;
+  box?: Box;
   onSaved: () => void;
   onClose: () => void;
 }
 
-export const LoanModal: React.FC<LoanModalProps> = ({ item, onSaved, onClose }) => {
+export const LoanModal: React.FC<LoanModalProps> = ({ item, box, onSaved, onClose }) => {
+  const existingLoan = item?.loan || box?.loan;
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [borrower, setBorrower] = useState(item.loan?.borrower || '');
+  const [borrower, setBorrower] = useState(existingLoan?.borrower || '');
   const [loanDate, setLoanDate] = useState(
-    item.loan?.loanDate ? item.loan.loanDate.slice(0, 10) : todayIso
+    existingLoan?.loanDate ? existingLoan.loanDate.slice(0, 10) : todayIso
   );
   const [expectedReturnDate, setExpectedReturnDate] = useState(
-    item.loan?.expectedReturnDate || ''
+    existingLoan?.expectedReturnDate || ''
   );
-  const [notes, setNotes] = useState(item.loan?.notes || '');
+  const [notes, setNotes] = useState(existingLoan?.notes || '');
   const [reminderEnabled, setReminderEnabled] = useState(
-    item.loan?.reminderEnabled ?? true
+    existingLoan?.reminderEnabled ?? true
   );
   const [busy, setBusy] = useState(false);
+
+  const boxTypeMeta = box ? CONTAINER_TYPES[getContainerType(box)] : null;
+  const titleLabel = box ? `Prestar ${boxTypeMeta?.label.toLowerCase()}` : 'Prestar artículo';
+  const subtitleLabel = box
+    ? `${box.id} · ${box.name}${box.location ? ` (${box.location})` : ''}`
+    : item?.name || '';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!borrower.trim()) return;
     setBusy(true);
     try {
-      await markItemLoaned(item.id, {
+      const loanData = {
         borrower: borrower.trim(),
         loanDate: new Date(`${loanDate}T12:00:00`).toISOString(),
         expectedReturnDate: expectedReturnDate || undefined,
         notes: notes.trim() || undefined,
         reminderEnabled,
         reminderIntervalDays: 7,
-      });
+      };
+      if (box) {
+        await markBoxLoaned(box.id, loanData);
+      } else if (item) {
+        await markItemLoaned(item.id, loanData);
+      }
       onSaved();
       onClose();
     } finally {
@@ -51,9 +64,9 @@ export const LoanModal: React.FC<LoanModalProps> = ({ item, onSaved, onClose }) 
           <div>
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Handshake className="w-5 h-5 text-amber-400" />
-              Prestar artículo
+              {titleLabel}
             </h2>
-            <p className="text-xs text-slate-400 truncate max-w-[260px]">{item.name}</p>
+            <p className="text-xs text-slate-400 truncate max-w-[270px]">{subtitleLabel}</p>
           </div>
           <button
             type="button"

@@ -1,5 +1,6 @@
 import { db, getSettings, updateSettings } from '../db/database';
 import type { BackupPayload, BackupSummary, Box, Item, Photo } from '../types';
+import { saveOrShareFile } from './nativeFileService';
 
 export type ProgressCallback = (percent: number, message: string) => void;
 
@@ -214,13 +215,13 @@ export async function downloadLocalBackupJson(): Promise<void> {
   const payload = await buildBackupPayload();
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
   const dateStamp = new Date().toISOString().slice(0, 10);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `inventario_trastero_${dateStamp}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = `inventario_trastero_${dateStamp}.json`;
+  await saveOrShareFile({
+    filename,
+    blob,
+    mimeType: 'application/json',
+    title: 'Copia de seguridad Trastero QR',
+    share: true,
+  });
 }

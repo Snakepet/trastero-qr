@@ -23,7 +23,8 @@ export const db = new TrasteroDatabase();
 export const DEFAULT_SETTINGS: AppSettings = {
   id: 'singleton',
   theme: 'dark',
-  googleClientId: '',
+  appsScriptUrl: '',
+  appsScriptToken: '',
   weeklyReviewDay: 0,
   onboardingCompleted: false,
 };

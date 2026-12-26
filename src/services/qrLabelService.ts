@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
 import type { Box } from '../types';
+import { saveOrShareFile } from './nativeFileService';
 
 export type PlatePreset = '50x50' | '60x60' | '80x50';
 export type MountType = 'flat' | 'holes' | 'slot';
@@ -157,7 +158,14 @@ export async function downloadA4LabelsPdf(boxes: Box[]): Promise<void> {
     boxes.length === 1
       ? `etiqueta_${boxes[0].id}.pdf`
       : `etiquetas_trastero_${boxes.length}_cajas.pdf`;
-  doc.save(filename);
+  const pdfBlob = doc.output('blob');
+  await saveOrShareFile({
+    filename,
+    blob: pdfBlob,
+    mimeType: 'application/pdf',
+    title: filename,
+    share: true,
+  });
 }
 
 interface Triangle {
@@ -400,17 +408,17 @@ export function generateQrStlArrayBuffer(box: Box, options: StlPlateOptions): Ar
   return buildBinaryStl(tris, `TrasteroQR 3D Label ${box.id} ${width}x${height}mm`);
 }
 
-export function downloadQrStl(box: Box, options: StlPlateOptions): void {
+export async function downloadQrStl(box: Box, options: StlPlateOptions): Promise<void> {
   const buffer = generateQrStlArrayBuffer(box, options);
   const blob = new Blob([buffer], { type: 'application/octet-stream' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${box.id}_${options.preset}_${options.mountType}.stl`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = `${box.id}_${options.preset}_${options.mountType}.stl`;
+  await saveOrShareFile({
+    filename,
+    blob,
+    mimeType: 'application/octet-stream',
+    title: `Placa 3D ${box.id}`,
+    share: true,
+  });
 }
 
 /**
@@ -465,15 +473,15 @@ export function generateQrSvgString(box: Box, options: StlPlateOptions): string 
 </svg>`;
 }
 
-export function downloadQrSvg(box: Box, options: StlPlateOptions): void {
+export async function downloadQrSvg(box: Box, options: StlPlateOptions): Promise<void> {
   const svg = generateQrSvgString(box, options);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${box.id}_${options.preset}.svg`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = `${box.id}_${options.preset}.svg`;
+  await saveOrShareFile({
+    filename,
+    blob,
+    mimeType: 'image/svg+xml;charset=utf-8',
+    title: `QR SVG ${box.id}`,
+    share: true,
+  });
 }

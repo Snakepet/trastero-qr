@@ -154,9 +154,13 @@ export const LoansView: React.FC<LoansViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      downloadWeeklyLoanReminderIcs(item, box);
-                      onFeedback('Archivo .ics semanal descargado para tu calendario.');
+                    onClick={async () => {
+                      try {
+                        await downloadWeeklyLoanReminderIcs(item, box);
+                        onFeedback('Archivo .ics semanal listo para tu calendario.');
+                      } catch {
+                        onFeedback('No se pudo exportar el archivo .ics.');
+                      }
                     }}
                     className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-xs flex items-center gap-1.5 active:scale-95 transition"
                   >

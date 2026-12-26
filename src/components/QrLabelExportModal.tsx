@@ -65,14 +65,24 @@ export const QrLabelExportModal: React.FC<QrLabelExportModalProps> = ({
     }
   };
 
-  const handleDownloadStl = () => {
+  const handleDownloadStl = async () => {
     if (!active3dBox) return;
-    downloadQrStl(active3dBox, stlOptions);
+    setBusy(true);
+    try {
+      await downloadQrStl(active3dBox, stlOptions);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleDownloadSvg = () => {
+  const handleDownloadSvg = async () => {
     if (!active3dBox) return;
-    downloadQrSvg(active3dBox, stlOptions);
+    setBusy(true);
+    try {
+      await downloadQrSvg(active3dBox, stlOptions);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -331,7 +341,7 @@ export const QrLabelExportModal: React.FC<QrLabelExportModalProps> = ({
               <div className="space-y-2.5 pt-1">
                 <button
                   type="button"
-                  disabled={!active3dBox}
+                  disabled={busy || !active3dBox}
                   onClick={handleDownloadStl}
                   className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition"
                 >
@@ -351,7 +361,7 @@ export const QrLabelExportModal: React.FC<QrLabelExportModalProps> = ({
 
                 <button
                   type="button"
-                  disabled={!active3dBox}
+                  disabled={busy || !active3dBox}
                   onClick={handleDownloadSvg}
                   className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition"
                 >

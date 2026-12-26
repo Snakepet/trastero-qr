@@ -53,7 +53,9 @@ export interface Photo {
 export interface AppSettings {
   id: 'singleton';
   theme: 'dark' | 'light';
-  googleClientId: string;
+  appsScriptUrl: string;
+  appsScriptToken: string;
+  googleClientId?: string;
   lastDriveSyncAt?: string;
   lastDriveBackupAt?: string;
   weeklyReviewDay: number; // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado

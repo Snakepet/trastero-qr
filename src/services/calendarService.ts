@@ -1,4 +1,5 @@
 import type { Box, Item } from '../types';
+import { saveOrShareFile } from './nativeFileService';
 
 function formatIcsDateUtc(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -20,7 +21,7 @@ function escapeIcsText(str: string): string {
  * Descarga un archivo .ics con evento recurrente semanal (RRULE:FREQ=WEEKLY)
  * para recordar la devolución de un artículo prestado.
  */
-export function downloadWeeklyLoanReminderIcs(item: Item, box?: Box): void {
+export async function downloadWeeklyLoanReminderIcs(item: Item, box?: Box): Promise<void> {
   if (!item.loan) return;
 
   const loanDate = new Date(item.loan.loanDate);
@@ -69,12 +70,12 @@ export function downloadWeeklyLoanReminderIcs(item: Item, box?: Box): void {
   ].join('\r\n');
 
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `recordatorio-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = `recordatorio-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+  await saveOrShareFile({
+    filename,
+    blob,
+    mimeType: 'text/calendar;charset=utf-8',
+    title: summary,
+    share: true,
+  });
 }

@@ -95,7 +95,7 @@ const GUIDE_SECTIONS = [
     title: '7. Funciona sin cobertura + Copias de seguridad',
     steps: [
       'Todo se guarda en tu móvil: puedes usar la app al 100% sin internet ni cobertura.',
-      'En Ajustes puedes descargar una copia local (.json) cuando quieras o conectar Google Drive para sincronizar y recuperar todo si cambias de móvil.',
+      'En Ajustes puedes descargar una copia local (.json) cuando quieras o pegar tu URL de Google Apps Script (tienes el botón para copiar/descargar Code.gs ahí mismo) para sincronizar con Google Drive.',
     ],
   },
 ];

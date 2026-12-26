@@ -12,6 +12,7 @@ import { db, DEFAULT_SETTINGS, updateSettings } from './db/database';
 import type { TabKey } from './types';
 import { BoxDetailView } from './components/BoxDetailView';
 import { BoxFormModal } from './components/BoxFormModal';
+import { HelpGuideModal } from './components/HelpGuideModal';
 import { QrScannerModal } from './components/QrScannerModal';
 import { BoxesView } from './views/BoxesView';
 import { HomeSearchView } from './views/HomeSearchView';
@@ -22,6 +23,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('home');
   const [selectedBoxId, setSelectedBoxId] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [creatingBox, setCreatingBox] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -151,6 +153,7 @@ export function App() {
             onSelectBox={handleSelectBox}
             onCreateFirstBox={handleStartFresh}
             onGoToRecover={handleGoToRecover}
+            onOpenHelp={() => setShowHelp(true)}
             onFeedback={showFeedback}
           />
         ) : activeTab === 'boxes' ? (
@@ -172,6 +175,7 @@ export function App() {
           <SettingsDriveView
             boxes={boxes}
             settings={settings}
+            onOpenHelp={() => setShowHelp(true)}
             onFeedback={showFeedback}
           />
         )}
@@ -270,6 +274,8 @@ export function App() {
           onClose={() => setShowScanner(false)}
         />
       )}
+
+      {showHelp && <HelpGuideModal onClose={() => setShowHelp(false)} />}
 
       {creatingBox && (
         <BoxFormModal

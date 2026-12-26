@@ -3,6 +3,7 @@ import {
   Archive,
   Camera,
   Handshake,
+  HelpCircle,
   MapPin,
   Mic,
   MicOff,
@@ -25,6 +26,7 @@ interface HomeSearchViewProps {
   onSelectBox: (boxId: string) => void;
   onCreateFirstBox: () => void;
   onGoToRecover: () => void;
+  onOpenHelp: () => void;
   onFeedback: (msg: string) => void;
 }
 
@@ -36,6 +38,7 @@ export const HomeSearchView: React.FC<HomeSearchViewProps> = ({
   onSelectBox,
   onCreateFirstBox,
   onGoToRecover,
+  onOpenHelp,
   onFeedback,
 }) => {
   const [query, setQuery] = useState('');
@@ -120,14 +123,25 @@ export const HomeSearchView: React.FC<HomeSearchViewProps> = ({
           <h1 className="text-2xl font-extrabold tracking-tight">Trastero QR</h1>
           <p className="text-xs text-slate-400">Buscador instantáneo offline</p>
         </div>
-        <button
-          type="button"
-          onClick={onCreateFirstBox}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs active:scale-95 transition"
-        >
-          <Plus className="w-4 h-4" />
-          Nueva caja
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs active:scale-95 transition"
+            aria-label="Abrir guía de ayuda"
+          >
+            <HelpCircle className="w-4 h-4 text-amber-400" />
+            Ayuda
+          </button>
+          <button
+            type="button"
+            onClick={onCreateFirstBox}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs active:scale-95 transition"
+          >
+            <Plus className="w-4 h-4" />
+            Nueva caja
+          </button>
+        </div>
       </div>
 
       {/* Onboarding Card when IndexedDB is empty */}

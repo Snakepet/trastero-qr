@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   BellRing,
+  BookOpen,
   Cloud,
   CloudDownload,
   CloudUpload,
@@ -34,12 +35,14 @@ import { RestorePreviewModal } from '../components/RestorePreviewModal';
 interface SettingsDriveViewProps {
   boxes: Box[];
   settings: AppSettings;
+  onOpenHelp: () => void;
   onFeedback: (msg: string) => void;
 }
 
 export const SettingsDriveView: React.FC<SettingsDriveViewProps> = ({
   boxes,
   settings,
+  onOpenHelp,
   onFeedback,
 }) => {
   const [clientId, setClientId] = useState(settings.googleClientId || '');
@@ -209,11 +212,21 @@ export const SettingsDriveView: React.FC<SettingsDriveViewProps> = ({
 
   return (
     <div className="space-y-5 pb-28">
-      <div>
-        <h1 className="text-2xl font-extrabold">Ajustes y Drive</h1>
-        <p className="text-xs text-slate-400">
-          Sincronización, copias de seguridad y preferencias offline
-        </p>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold">Ajustes y Drive</h1>
+          <p className="text-xs text-slate-400">
+            Sincronización, copias de seguridad y preferencias offline
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenHelp}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold shrink-0"
+        >
+          <BookOpen className="w-4 h-4" />
+          Guía
+        </button>
       </div>
 
       {/* Google Drive Section */}

@@ -1,0 +1,176 @@
+import React, { useMemo, useState } from 'react';
+import { Archive, MapPin, Plus, Printer } from 'lucide-react';
+import type { Box, Item, Photo } from '../types';
+import { QrLabelExportModal } from '../components/QrLabelExportModal';
+
+interface BoxesViewProps {
+  boxes: Box[];
+  items: Item[];
+  photos: Photo[];
+  onSelectBox: (boxId: string) => void;
+  onCreateBox: () => void;
+}
+
+export const BoxesView: React.FC<BoxesViewProps> = ({
+  boxes,
+  items,
+  photos,
+  onSelectBox,
+  onCreateBox,
+}) => {
+  const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
+  const [showExportModal, setShowExportModal] = useState(false);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    boxes.forEach((b) => set.add(b.category || 'Otros'));
+    return ['Todas', ...Array.from(set).sort()];
+  }, [boxes]);
+
+  const boxCoverMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of photos) {
+      if (p.entityType === 'box' && !map.has(p.entityId)) {
+        map.set(p.entityId, p.dataUrl);
+      }
+    }
+    return map;
+  }, [photos]);
+
+  const itemCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const it of items) {
+      map.set(it.boxId, (map.get(it.boxId) || 0) + 1);
+    }
+    return map;
+  }, [items]);
+
+  const filteredBoxes = useMemo(() => {
+    const list =
+      selectedCategory === 'Todas'
+        ? boxes
+        : boxes.filter((b) => (b.category || 'Otros') === selectedCategory);
+    return [...list].sort((a, b) => a.id.localeCompare(b.id));
+  }, [boxes, selectedCategory]);
+
+  return (
+    <div className="space-y-4 pb-28">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-extrabold">Cajas</h1>
+          <p className="text-xs text-slate-400">{boxes.length} registradas en el trastero</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {boxes.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowExportModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 text-xs font-bold"
+            >
+              <Printer className="w-4 h-4" />
+              Etiquetas
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCreateBox}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs active:scale-95 transition"
+          >
+            <Plus className="w-4 h-4" />
+            Nueva
+          </button>
+        </div>
+      </div>
+
+      {/* Category Filter Pills */}
+      {categories.length > 2 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                selectedCategory === cat
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-900 border border-slate-800 text-slate-300'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Grid of boxes */}
+      {filteredBoxes.length === 0 ? (
+        <div className="rounded-3xl bg-slate-900/60 border border-dashed border-slate-700 p-10 text-center space-y-3">
+          <Archive className="w-10 h-10 text-slate-500 mx-auto" />
+          <p className="text-sm text-slate-400">No hay cajas todavía.</p>
+          <button
+            type="button"
+            onClick={onCreateBox}
+            className="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm"
+          >
+            + Crear primera caja
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {filteredBoxes.map((box) => {
+            const cover = boxCoverMap.get(box.id);
+            const count = itemCountMap.get(box.id) || 0;
+            return (
+              <button
+                key={box.id}
+                type="button"
+                onClick={() => onSelectBox(box.id)}
+                className="text-left rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 p-3.5 flex items-center gap-3 active:scale-[0.99] transition shadow"
+              >
+                {cover ? (
+                  <img
+                    src={cover}
+                    alt={box.name}
+                    className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-700"
+                  />
+                ) : (
+                  <div
+                    className="w-14 h-14 rounded-xl flex items-center justify-center shrink-0 font-mono font-extrabold text-xs text-slate-950"
+                    style={{ backgroundColor: box.color || '#f59e0b' }}
+                  >
+                    {box.id.replace('BOX-', '#')}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-amber-400">{box.id}</span>
+                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 truncate">
+                      {box.category}
+                    </span>
+                  </div>
+                  <h3 className="font-bold text-white text-sm truncate mt-0.5">{box.name}</h3>
+                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5 truncate">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    {box.location || 'Sin ubicación'}
+                  </p>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div className="text-lg font-extrabold text-white leading-none">{count}</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">
+                    {count === 1 ? 'artículo' : 'artículos'}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {showExportModal && (
+        <QrLabelExportModal boxes={boxes} onClose={() => setShowExportModal(false)} />
+      )}
+    </div>
+  );
+};
